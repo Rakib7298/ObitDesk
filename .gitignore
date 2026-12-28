@@ -1,0 +1,36 @@
+# Gradle & Android
+.gradle/
+android/.gradle/
+android/local.properties
+android/build/
+android/**/build/
+*.iml
+.idea/
+captures/
+.cxx/
+.externalNativeBuild/
+
+# Generated native libs & UniFFI bindings (rebuilt deterministically via scripts/build-rust-android.sh)
+android/core/rustbridge/src/main/jniLibs/
+android/core/rustbridge/src/main/java/uniffi/
+
+# Rust
+rust/target/
+**/*.rs.bk
+
+# Signing & Secrets (NEVER commit)
+*.jks
+*.keystore
+keystore.properties
+google-services.json
+.env
+.env.*
+
+# Optional design-lab
+design-lab/node_modules/
+design-lab/dist/
+
+# OS / Misc
+.DS_Store
+Thumbs.db
+*.log
