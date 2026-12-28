@@ -106,6 +106,17 @@ class MainActivity : FragmentActivity() {
             fileSharingManager = app.fileSharingManager,
             meetingManager = app.meetingManager,
             aiMeetingAssistant = app.aiMeetingAssistant,
+            cloudBackendConfig = app.cloudBackendConfigRepository.configFlow,
+            saveCloudBackendConfig = { draft ->
+                app.cloudBackendConfigRepository.saveConfiguration(
+                    rawSupabaseUrl = draft.supabaseUrl,
+                    rawAnonKey = draft.supabaseAnonKey,
+                    rawUserJwt = draft.userAccessJwt,
+                    rawLiveKitWsUrl = draft.liveKitWsUrl,
+                )
+            },
+            testCloudBackendConnection = { app.supabaseCollaborationPort.testConnection() },
+            clearCloudBackendConfig = { app.cloudBackendConfigRepository.clearConfiguration() },
         )
 
         setContent {

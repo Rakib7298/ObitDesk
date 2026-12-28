@@ -77,6 +77,7 @@ object OrbitRoute {
     // 19. Settings & About (+ More hub on Primary tab 4)
     const val MORE = "more"
     const val SETTINGS = "settings"
+    const val CLOUD_CONFIG = "cloud_config"
 
     val allScreenRoutes: List<String> = listOf(
         SPLASH,
@@ -106,6 +107,7 @@ object OrbitRoute {
         DIAGNOSTICS,
         MORE,
         SETTINGS,
+        CLOUD_CONFIG,
     )
 
     val primaryNavItems: List<OrbitNavItem> = listOf(

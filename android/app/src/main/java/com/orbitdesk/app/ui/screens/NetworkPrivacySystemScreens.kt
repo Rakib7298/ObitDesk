@@ -13,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.BugReport
+import androidx.compose.material.icons.outlined.CloudSync
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Fingerprint
 import androidx.compose.material.icons.outlined.FolderShared
@@ -112,6 +113,12 @@ fun MoreHubScreen(
             subtitle = "LiveKit SFU WebRTC, host controls, lobby & meeting chat",
             icon = Icons.Outlined.Videocam,
             onClick = { onNavigate(OrbitRoute.MEETINGS) },
+        )
+        SettingsRow(
+            title = "Cloud Backend Setup",
+            subtitle = "Supabase URL/anon key & LiveKit SFU WSS (Keystore encrypted)",
+            icon = Icons.Outlined.CloudSync,
+            onClick = { onNavigate(OrbitRoute.CLOUD_CONFIG) },
         )
         SettingsRow(
             title = "Network Center",

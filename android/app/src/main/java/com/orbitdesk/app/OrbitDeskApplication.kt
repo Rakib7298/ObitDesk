@@ -1,6 +1,7 @@
 package com.orbitdesk.app
 
 import android.app.Application
+import com.orbitdesk.app.data.CloudBackendConfigRepository
 import com.orbitdesk.app.data.OrbitSettingsRepository
 import com.orbitdesk.core.common.OrbitVersionMetadata
 import com.orbitdesk.core.database.OrbitDatabase
@@ -11,13 +12,16 @@ import com.orbitdesk.core.security.OrbitPinLockManager
 import com.orbitdesk.core.security.OrbitSecretVault
 import com.orbitdesk.core.security.SharedPrefsPinStateStore
 import com.orbitdesk.feature.collaboration.engine.CollaborationWorkspaceManager
+import com.orbitdesk.feature.collaboration.remote.SupabaseCollaborationBackendPort
 import com.orbitdesk.feature.execution.engine.ParallelAiExecutionEngine
 import com.orbitdesk.feature.execution.files.AiFileAnalysisCoordinator
 import com.orbitdesk.feature.files.engine.SecureFileSharingManager
+import com.orbitdesk.feature.files.remote.SupabaseFileStorageBackendPort
 import com.orbitdesk.feature.files.worker.FileUploadRecoveryWorker
 import com.orbitdesk.feature.meetings.assistant.AiMeetingAssistantEngine
 import com.orbitdesk.feature.meetings.audio.AndroidMeetingAudioFocusController
 import com.orbitdesk.feature.meetings.engine.MeetingManager
+import com.orbitdesk.feature.meetings.webrtc.LiveKitSfuRtcEngine
 import com.orbitdesk.feature.providers.account.MultiAccountManager
 import com.orbitdesk.feature.providers.adapter.OkHttpAiHttpTransport
 import com.orbitdesk.feature.providers.registry.ProviderRegistry
@@ -60,6 +64,12 @@ class OrbitDeskApplication : Application() {
         private set
 
     lateinit var settingsRepository: OrbitSettingsRepository
+        private set
+
+    lateinit var cloudBackendConfigRepository: CloudBackendConfigRepository
+        private set
+
+    lateinit var supabaseCollaborationPort: SupabaseCollaborationBackendPort
         private set
 
     lateinit var isolatedWebViewHost: IsolatedWebViewHost
@@ -114,6 +124,15 @@ class OrbitDeskApplication : Application() {
         )
         biometricAuthenticator = OrbitBiometricAuthenticator(this)
         settingsRepository = OrbitSettingsRepository(database.appSettingDao())
+        cloudBackendConfigRepository = CloudBackendConfigRepository(
+            appSettingDao = database.appSettingDao(),
+            secretVault = secretVault,
+            secretMetadataDao = database.secretMetadataDao(),
+            auditEventDao = database.auditEventDao(),
+        )
+        supabaseCollaborationPort = SupabaseCollaborationBackendPort.createDefault(
+            configProvider = cloudBackendConfigRepository,
+        )
 
         val webAuditLogger = WebSessionAuditLogger(
             rustBridge = rustBridge,
@@ -179,16 +198,19 @@ class OrbitDeskApplication : Application() {
             dao = database.collaborationDao(),
             fileSharingDao = database.fileSharingDao(),
             auditEventDao = database.auditEventDao(),
+            backendPort = supabaseCollaborationPort,
         )
         fileSharingManager = SecureFileSharingManager(
             fileDao = database.fileSharingDao(),
             collaborationDao = database.collaborationDao(),
             privateStorageRoot = File(filesDir, FileUploadRecoveryWorker.PRIVATE_FILES_DIR),
             auditEventDao = database.auditEventDao(),
+            backendPort = SupabaseFileStorageBackendPort.createDefault(configProvider = cloudBackendConfigRepository),
         )
         meetingManager = MeetingManager(
             meetingDao = database.meetingDao(),
             collaborationDao = database.collaborationDao(),
+            rtcEngine = LiveKitSfuRtcEngine.createDefault(configProvider = cloudBackendConfigRepository),
             audioController = AndroidMeetingAudioFocusController(this),
             auditEventDao = database.auditEventDao(),
         )
@@ -198,10 +220,12 @@ class OrbitDeskApplication : Application() {
         )
 
         appScope.launch {
+            cloudBackendConfigRepository.loadFromStorage()
             webSessionManager.initializeAndReconcile(forceRefreshCapability = true)
             val webCap = webSessionManager.currentCapability()
             providerRegistry.syncCatalogToDatabase(webCap)
             multiAccountManager.reconcileAfterProcessRestart()
+            collaborationManager.flushOfflineOutbox()
             fileSharingManager.resumeInterruptedUploads()
             FileUploadRecoveryWorker.schedule(this@OrbitDeskApplication)
         }

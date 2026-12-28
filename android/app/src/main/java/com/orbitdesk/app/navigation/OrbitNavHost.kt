@@ -19,6 +19,7 @@ import com.orbitdesk.app.ui.screens.AddAccountWizardScreen
 import com.orbitdesk.app.ui.screens.BackupScreen
 import com.orbitdesk.app.ui.screens.BroadcastScreen
 import com.orbitdesk.app.ui.screens.BroadcastTargetSelectionScreen
+import com.orbitdesk.app.ui.screens.CloudConfigScreen
 import com.orbitdesk.app.ui.screens.CollaborationHubScreen
 import com.orbitdesk.app.ui.screens.CompareScreen
 import com.orbitdesk.app.ui.screens.DiagnosticsScreen
@@ -356,6 +357,14 @@ fun OrbitNavHost(
                     onToggleTheme = onSetDarkTheme,
                     onToggleReducedMotion = onSetReducedMotion,
                     onOpenOnboarding = { navController.navigate(OrbitRoute.ONBOARDING) },
+                    onBack = { navController.popBackStack() },
+                )
+            }
+
+            composable(OrbitRoute.CLOUD_CONFIG) {
+                CloudConfigScreen(
+                    contentPadding = contentPadding,
+                    securityRuntime = securityRuntime,
                     onBack = { navController.popBackStack() },
                 )
             }

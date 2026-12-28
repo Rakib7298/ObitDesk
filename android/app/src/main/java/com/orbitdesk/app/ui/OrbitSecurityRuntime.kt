@@ -1,5 +1,7 @@
 package com.orbitdesk.app.ui
 
+import com.orbitdesk.core.common.CloudBackendRuntimeConfig
+import com.orbitdesk.core.common.CloudConnectionProbeResult
 import com.orbitdesk.core.security.OrbitPinLockManager
 import com.orbitdesk.feature.collaboration.engine.CollaborationWorkspaceManager
 import com.orbitdesk.feature.execution.engine.ParallelAiExecutionEngine
@@ -46,4 +48,13 @@ class OrbitSecurityRuntime(
     val fileSharingManager: SecureFileSharingManager? = null,
     val meetingManager: MeetingManager? = null,
     val aiMeetingAssistant: AiMeetingAssistantEngine? = null,
+    val cloudBackendConfig: StateFlow<CloudBackendRuntimeConfig> =
+        MutableStateFlow(CloudBackendRuntimeConfig()),
+    val saveCloudBackendConfig: suspend (CloudBackendRuntimeConfig) -> Result<CloudBackendRuntimeConfig> = {
+        Result.failure(IllegalStateException("Cloud config repository unavailable"))
+    },
+    val testCloudBackendConnection: suspend () -> CloudConnectionProbeResult = {
+        CloudConnectionProbeResult(false, null, 0L, "Cloud probe unavailable in preview/test")
+    },
+    val clearCloudBackendConfig: suspend () -> Result<Unit> = { Result.success(Unit) },
 )
