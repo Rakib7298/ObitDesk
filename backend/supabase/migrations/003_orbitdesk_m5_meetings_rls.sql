@@ -1,9 +1,10 @@
 -- OrbitDesk 1.0 — M5.6/M5.7 Voice & Video Meetings + Consent-Gated AI Assistant RLS
 -- Target: Supabase PostgreSQL 15+
 
+-- `workspace_id` matches `public.workspaces(id)` UUID
 create table if not exists public.meetings (
     id text primary key,
-    workspace_id text not null references public.workspaces(id) on delete cascade,
+    workspace_id uuid not null references public.workspaces(id) on delete cascade,
     title text not null,
     host_user_id uuid not null,
     room_name text not null unique,
@@ -86,10 +87,12 @@ alter table public.meeting_events enable row level security;
 alter table public.meeting_transcripts enable row level security;
 alter table public.meeting_summaries enable row level security;
 
+drop policy if exists "meetings_select_workspace_member" on public.meetings;
 create policy "meetings_select_workspace_member"
 on public.meetings for select
 using (public.orbit_has_workspace_role(workspace_id, 'guest'));
 
+drop policy if exists "meetings_insert_member_plus" on public.meetings;
 create policy "meetings_insert_member_plus"
 on public.meetings for insert
 with check (
@@ -99,6 +102,7 @@ with check (
     and public.orbit_has_workspace_role(workspace_id, 'member')
 );
 
+drop policy if exists "meetings_update_host_or_admin" on public.meetings;
 create policy "meetings_update_host_or_admin"
 on public.meetings for update
 using (
@@ -106,6 +110,7 @@ using (
     or public.orbit_has_workspace_role(workspace_id, 'admin')
 );
 
+drop policy if exists "meeting_participants_select_workspace_member" on public.meeting_participants;
 create policy "meeting_participants_select_workspace_member"
 on public.meeting_participants for select
 using (
@@ -115,6 +120,7 @@ using (
     )
 );
 
+drop policy if exists "meeting_transcripts_select_workspace_member" on public.meeting_transcripts;
 create policy "meeting_transcripts_select_workspace_member"
 on public.meeting_transcripts for select
 using (
@@ -124,6 +130,7 @@ using (
     )
 );
 
+drop policy if exists "meeting_summaries_select_workspace_member" on public.meeting_summaries;
 create policy "meeting_summaries_select_workspace_member"
 on public.meeting_summaries for select
 using (
