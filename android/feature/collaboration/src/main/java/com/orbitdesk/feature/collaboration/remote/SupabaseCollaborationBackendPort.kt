@@ -91,8 +91,11 @@ class SupabaseCollaborationBackendPort(
         }
         val start = System.currentTimeMillis()
         val bearer = cfg.authorizationBearerOrNull()
+        // Note: Supabase's new `sb_publishable_*` keys are rejected on OpenAPI root `GET /rest/v1/`
+        // (secret-key only); probing `/rest/v1/workspaces?select=id&limit=1` verifies BOTH the
+        // publishable/anon key AND that OrbitDesk's RLS migration (001) is deployed!
         val req = Request.Builder()
-            .url("${cfg.supabaseUrl}/rest/v1/")
+            .url("${cfg.supabaseUrl}/rest/v1/workspaces?select=id&limit=1")
             .header("apikey", cfg.supabaseAnonKey)
             .apply { if (bearer != null) header("Authorization", "Bearer $bearer") }
             .get()
@@ -107,9 +110,9 @@ class SupabaseCollaborationBackendPort(
                     httpStatusCode = resp.code,
                     latencyMs = elapsed,
                     message = if (ok) {
-                        "Supabase HTTPS verified (HTTP ${resp.code}, ${elapsed}ms) · ${cfg.redactedSummary()}"
+                        "Supabase HTTPS & RLS verified (HTTP ${resp.code}, ${elapsed}ms) · ${cfg.redactedSummary()}"
                     } else {
-                        "Supabase rejected probe (HTTP ${resp.code}, ${elapsed}ms). Check project URL & anon key."
+                        "Supabase rejected probe (HTTP ${resp.code}, ${elapsed}ms). Check project URL, publishable/anon key, and SQL migrations."
                     },
                 )
             }
