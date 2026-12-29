@@ -67,7 +67,12 @@ class LiveKitSfuRtcEngine(
         val tokenResult = if (!serverMintedRoomToken.isNullOrBlank()) {
             Result.success(serverMintedRoomToken)
         } else {
-            fetchServerMintedRoomToken(cfg.supabaseUrl, cfg.supabaseAnonKey, cfg.userAccessJwt, roomName)
+            fetchServerMintedRoomToken(
+                supabaseUrl = cfg.supabaseUrl,
+                anonKey = cfg.supabaseAnonKey,
+                bearerJwt = cfg.authorizationBearerOrNull(),
+                roomName = roomName,
+            )
         }
 
         tokenResult.fold(
@@ -86,17 +91,16 @@ class LiveKitSfuRtcEngine(
     private fun fetchServerMintedRoomToken(
         supabaseUrl: String,
         anonKey: String,
-        userJwt: String,
+        bearerJwt: String?,
         roomName: String,
     ): Result<String> {
-        val bearer = userJwt.ifBlank { anonKey }
         val body = buildJsonObject {
             put("meeting_id", roomName)
         }.toString()
         val req = Request.Builder()
             .url("$supabaseUrl/functions/v1/meeting-token")
             .header("apikey", anonKey)
-            .header("Authorization", "Bearer $bearer")
+            .apply { if (bearerJwt != null) header("Authorization", "Bearer $bearerJwt") }
             .post(body.toRequestBody("application/json; charset=utf-8".toMediaType()))
             .build()
 

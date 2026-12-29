@@ -63,5 +63,14 @@ class CloudBackendConfigValidatorTest {
         assertTrue(summary.contains("myproj.supabase.co"))
         assertTrue(summary.contains("myproj.livekit.cloud"))
         assertFalse("Redacted summary must NEVER contain raw anon key", summary.contains(anonKey))
+        assertEquals(anonKey, ok.authorizationBearerOrNull())
+
+        // New 2027 Supabase `sb_publishable_...` key MUST NOT be sent as Authorization: Bearer
+        val publishableCfg = CloudBackendConfigValidator.validateAndNormalize(
+            rawSupabaseUrl = "https://myproj.supabase.co",
+            rawAnonKey = "sb_publishable_1234567890abcdef1234567890",
+        ).getOrThrow()
+        assertTrue(publishableCfg.isSupabaseConfigured)
+        assertEquals(null, publishableCfg.authorizationBearerOrNull())
     }
 }

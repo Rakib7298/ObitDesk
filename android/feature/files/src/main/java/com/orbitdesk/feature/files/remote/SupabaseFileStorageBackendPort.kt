@@ -48,11 +48,11 @@ class SupabaseFileStorageBackendPort(
         if (!cfg.isSupabaseConfigured) {
             return@withContext Result.failure(IllegalStateException("ERR_STORAGE_BACKEND_NOT_CONFIGURED"))
         }
-        val bearer = cfg.userAccessJwt.ifBlank { cfg.supabaseAnonKey }
+        val bearer = cfg.authorizationBearerOrNull()
         val req = Request.Builder()
             .url("${cfg.supabaseUrl}/storage/v1/object/orbitdesk-private-files/$storagePath")
             .header("apikey", cfg.supabaseAnonKey)
-            .header("Authorization", "Bearer $bearer")
+            .apply { if (bearer != null) header("Authorization", "Bearer $bearer") }
             .header("x-upsert", "true")
             .post(payload.toRequestBody(mimeType.toMediaType()))
             .build()
@@ -76,7 +76,7 @@ class SupabaseFileStorageBackendPort(
             return@withContext Result.failure(IllegalStateException("ERR_STORAGE_BACKEND_NOT_CONFIGURED"))
         }
         val fileId = storagePath.split('/').getOrNull(1).orEmpty()
-        val bearer = cfg.userAccessJwt.ifBlank { cfg.supabaseAnonKey }
+        val bearer = cfg.authorizationBearerOrNull()
         val body = buildJsonObject {
             put("file_id", fileId)
             put("ttl_seconds", ttlSeconds.coerceIn(30L, 300L))
@@ -85,7 +85,7 @@ class SupabaseFileStorageBackendPort(
         val req = Request.Builder()
             .url("${cfg.supabaseUrl}/functions/v1/file-sign-url")
             .header("apikey", cfg.supabaseAnonKey)
-            .header("Authorization", "Bearer $bearer")
+            .apply { if (bearer != null) header("Authorization", "Bearer $bearer") }
             .post(body.toRequestBody("application/json; charset=utf-8".toMediaType()))
             .build()
 
@@ -105,11 +105,11 @@ class SupabaseFileStorageBackendPort(
     override suspend fun deletePrivateObject(storagePath: String): Result<Unit> = withContext(Dispatchers.IO) {
         val cfg = configProvider.currentConfig()
         if (!cfg.isSupabaseConfigured) return@withContext Result.success(Unit)
-        val bearer = cfg.userAccessJwt.ifBlank { cfg.supabaseAnonKey }
+        val bearer = cfg.authorizationBearerOrNull()
         val req = Request.Builder()
             .url("${cfg.supabaseUrl}/storage/v1/object/orbitdesk-private-files/$storagePath")
             .header("apikey", cfg.supabaseAnonKey)
-            .header("Authorization", "Bearer $bearer")
+            .apply { if (bearer != null) header("Authorization", "Bearer $bearer") }
             .delete()
             .build()
 

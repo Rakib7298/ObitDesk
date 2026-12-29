@@ -41,7 +41,7 @@ class SupabaseCollaborationBackendPort(
         if (!cfg.isSupabaseConfigured) {
             return@withContext Result.failure(IllegalStateException("ERR_BACKEND_NOT_CONFIGURED"))
         }
-        val bearer = cfg.userAccessJwt.ifBlank { cfg.supabaseAnonKey }
+        val bearer = cfg.authorizationBearerOrNull()
         val payload = buildJsonObject {
             put("id", message.id)
             put("channel_id", message.channelId)
@@ -59,7 +59,7 @@ class SupabaseCollaborationBackendPort(
         val req = Request.Builder()
             .url("${cfg.supabaseUrl}/rest/v1/chat_messages?on_conflict=idempotency_key")
             .header("apikey", cfg.supabaseAnonKey)
-            .header("Authorization", "Bearer $bearer")
+            .apply { if (bearer != null) header("Authorization", "Bearer $bearer") }
             .header("Prefer", "resolution=merge-duplicates,return=minimal")
             .post(payload.toRequestBody("application/json; charset=utf-8".toMediaType()))
             .build()
@@ -90,11 +90,11 @@ class SupabaseCollaborationBackendPort(
             )
         }
         val start = System.currentTimeMillis()
-        val bearer = cfg.userAccessJwt.ifBlank { cfg.supabaseAnonKey }
+        val bearer = cfg.authorizationBearerOrNull()
         val req = Request.Builder()
             .url("${cfg.supabaseUrl}/rest/v1/")
             .header("apikey", cfg.supabaseAnonKey)
-            .header("Authorization", "Bearer $bearer")
+            .apply { if (bearer != null) header("Authorization", "Bearer $bearer") }
             .get()
             .build()
 

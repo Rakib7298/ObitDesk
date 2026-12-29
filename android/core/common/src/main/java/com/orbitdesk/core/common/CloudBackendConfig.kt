@@ -25,6 +25,18 @@ data class CloudBackendRuntimeConfig(
     val isLiveKitConfigured: Boolean
         get() = isSupabaseConfigured && liveKitWsUrl.startsWith("wss://")
 
+    /**
+     * Returns a JWT suitable for `Authorization: Bearer ...` ONLY when an authenticated
+     * user session JWT is configured or the key is a legacy 3-segment JWT (`eyJ...`).
+     * Never sends non-JWT `sb_publishable_...` keys in `Authorization: Bearer`, which
+     * Supabase PostgREST rejects with HTTP 401.
+     */
+    fun authorizationBearerOrNull(): String? = when {
+        userAccessJwt.isNotBlank() -> userAccessJwt
+        supabaseAnonKey.count { it == '.' } == 2 -> supabaseAnonKey
+        else -> null
+    }
+
     /** Safe redacted summary for UI display or diagnostics — never exposes keys or tokens. */
     fun redactedSummary(): String = buildString {
         append("Supabase=")
